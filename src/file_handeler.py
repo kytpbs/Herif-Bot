@@ -1,10 +1,12 @@
-from asyncio import Lock
 import logging
-import os
-from pathlib import Path
 import shutil
+from asyncio import Lock
+from pathlib import Path
 
 import discord
+from discord import Attachment, File, Message
+
+from Constants import ATTACHMENT_DOWNLOAD_PATH
 
 deleted_messages_lock = Lock()
 logger = logging.getLogger("file_handeler")
@@ -14,27 +16,25 @@ def get_deleted_messages_lock():
     return deleted_messages_lock
 
 
-def _get_file_path_of_attachment(attachment: discord.Attachment) -> str:
-    """
-    Returns the path to the file of the attachment.
+def _get_file_path_of_attachment(attachment: Attachment) -> Path:
+    """Returns the path to the file of the attachment.
+
     WARNING: This function does not check if the file exists. and returns the expected path.
     """
-    return os.path.join(
-        "downloads",
-        "attachments",
-        str(attachment.id) + "." + attachment.filename.split(".")[-1],
+    return ATTACHMENT_DOWNLOAD_PATH / (
+        str(attachment.id) + "." + attachment.filename.split(".")[-1]
     )
 
 
-async def download_all_attachments(message: discord.Message):
-    os.makedirs(os.path.join("downloads", "attachments"), exist_ok=True)
+async def download_all_attachments(message: Message):
     async with deleted_messages_lock:
         for attachment in message.attachments:
-            file_path = Path(_get_file_path_of_attachment(attachment))
+            file_path = _get_file_path_of_attachment(attachment)
+            file_path.parent.mkdir(parents=True, exist_ok=True)
             await _download_file(attachment, file_path)
 
 
-async def _download_file(attachment: discord.Attachment, file_path: os.PathLike[str]):
+async def _download_file(attachment: Attachment, file_path: Path):
     error: Exception | None = None
     # Maybe use aiofiles here? since discord.py seems to be using sync file operations
     try:
@@ -60,10 +60,10 @@ async def _download_file(attachment: discord.Attachment, file_path: os.PathLike[
     logger.error("Couldn't download file %s got error: %s", attachment.url, error)
 
 
-def get_deleted_attachment(attachment: discord.Attachment) -> discord.File | None:
+def get_deleted_attachment(attachment: Attachment) -> File | None:
     file_path = _get_file_path_of_attachment(attachment)
-    if os.path.exists(file_path):
-        return discord.File(
+    if file_path.exists():
+        return File(
             file_path,
             filename=attachment.filename,
             spoiler=attachment.is_spoiler(),
@@ -75,12 +75,8 @@ async def delete_saved_attachments():
     async with deleted_messages_lock:
         logger.info("Deleting saved attachments!")
         shutil.rmtree(
-            os.path.join("downloads", "attachments"),
+            ATTACHMENT_DOWNLOAD_PATH,
             ignore_errors=True,
             onerror=logger.error,
         )
         logger.debug("Deleted saved attachments")
-
-
-def get_file_path_of_video(video_id: str) -> str:
-    return os.path.join("downloads", "youtube", video_id + ".mp3")
