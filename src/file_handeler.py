@@ -31,14 +31,19 @@ def _get_file_path_for_attachment(attachment: Attachment) -> Path:
 
 async def download_all_attachments(message: Message):
     async with get_deleted_messages_lock():
-        _ = await asyncio.gather(
+        results = await asyncio.gather(
             *[
                 _download_file(
                     attachment.url, _get_file_path_for_attachment(attachment)
                 )
                 for attachment in message.attachments
-            ]
+            ],
+            return_exceptions=True,
         )
+        for result in results:
+            # basically if not none since _download_file returns None
+            if isinstance(result, Exception):
+                logger.exception("Error while downloading attachment", exc_info=result)
 
 
 async def _download_file(url: str, file_path: Path):
