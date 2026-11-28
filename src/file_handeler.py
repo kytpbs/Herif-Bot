@@ -32,18 +32,24 @@ def _get_file_path_for_attachment(attachment: Attachment) -> Path:
 async def download_all_attachments(message: Message):
     async with get_deleted_messages_lock():
         results = await asyncio.gather(
-            *[
-                _download_file(
-                    attachment.url, _get_file_path_for_attachment(attachment)
-                )
-                for attachment in message.attachments
-            ],
+            *[_download_attachment(attachment) for attachment in message.attachments],
             return_exceptions=True,
         )
         for result in results:
             # basically if not none since _download_file returns None
             if isinstance(result, Exception):
                 logger.exception("Error while downloading attachment", exc_info=result)
+
+
+async def _download_attachment(attachment: Attachment):
+    file_path = _get_file_path_for_attachment(attachment)
+    try:
+        await _download_file(attachment.url, file_path)
+    except Exception:
+        try:
+            await _download_file(attachment.proxy_url, file_path)
+        except Exception as e:
+            logger.exception("Couldn't download attachment", exc_info=e)
 
 
 async def _download_file(url: str, file_path: Path):
@@ -69,6 +75,7 @@ async def _download_file(url: str, file_path: Path):
 
     except (aiohttp.ClientError, TimeoutError) as e:
         logger.exception("Couldn't download file %s got error: %s", url, e)
+        raise e
 
 
 async def get_deleted_attachment(attachment: Attachment) -> File | None:
