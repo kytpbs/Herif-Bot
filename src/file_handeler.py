@@ -5,7 +5,6 @@ from asyncio import Lock
 from pathlib import Path
 
 import aiohttp
-import aiohttp.web
 import anyio
 from discord import Attachment, File, Message
 
@@ -45,37 +44,24 @@ async def _download_attachment(attachment: Attachment):
     file_path = _get_file_path_for_attachment(attachment)
     try:
         await _download_file(attachment.url, file_path)
-    except Exception:
-        try:
-            await _download_file(attachment.proxy_url, file_path)
-        except Exception as e:
-            logger.exception("Couldn't download attachment", exc_info=e)
+    except Exception as e:
+        logger.warning("Error while downloading attachment '%s', trying proxy_url", e)
+        # the error-management will be handled by the caller
+        await _download_file(attachment.proxy_url, file_path)
 
 
 async def _download_file(url: str, file_path: Path):
-    try:
-        logger.debug("Downloading file %s", url)
-        async with (
-            aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(15)) as session,
-            session.get(url) as response,
-        ):
-            if response.status != aiohttp.web.HTTPOk.status_code:
-                logger.error(
-                    "Got status code %d while trying to download %s",
-                    response.status,
-                    url,
-                )
-                return
-            content = await response.read()
+    logger.debug("Downloading file %s", url)
+    async with (
+        aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(15)) as session,
+        session.get(url) as response,
+    ):
+        response.raise_for_status()
+        content = await response.read()
 
-        file_path.parent.mkdir(parents=True, exist_ok=True)
-
-        async with await anyio.open_file(file_path, "wb") as file:
-            _ = await file.write(content)
-
-    except (aiohttp.ClientError, TimeoutError) as e:
-        logger.exception("Couldn't download file %s got error: %s", url, e)
-        raise e
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+    async with await anyio.open_file(file_path, "wb") as file:
+        _ = await file.write(content)
 
 
 async def get_deleted_attachment(attachment: Attachment) -> File | None:
