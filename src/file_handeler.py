@@ -53,7 +53,7 @@ async def _download_attachment(attachment: Attachment):
 async def _download_file(url: str, file_path: Path):
     logger.debug("Downloading file %s", url)
     async with (
-        aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(15)) as session,
+        aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(None)) as session,
         session.get(url) as response,
     ):
         response.raise_for_status()
