@@ -1,10 +1,12 @@
 import asyncio
+from contextlib import nullcontext
 import logging
 import shutil
 from asyncio import Lock
 from pathlib import Path
 
 import aiohttp
+from aiohttp.client import ClientSession
 import anyio
 from discord import Attachment, File, Message
 
@@ -29,9 +31,15 @@ def _get_file_path_for_attachment(attachment: Attachment) -> Path:
 
 
 async def download_all_attachments(message: Message):
-    async with get_deleted_messages_lock():
+    async with (
+        get_deleted_messages_lock(),
+        _new_seesion() as session,
+    ):
         results = await asyncio.gather(
-            *[_download_attachment(attachment) for attachment in message.attachments],
+            *[
+                _download_attachment(attachment, session)
+                for attachment in message.attachments
+            ],
             return_exceptions=True,
         )
         for result in results:
@@ -40,21 +48,29 @@ async def download_all_attachments(message: Message):
                 logger.exception("Error while downloading attachment", exc_info=result)
 
 
-async def _download_attachment(attachment: Attachment):
+async def _download_attachment(
+    attachment: Attachment, session: ClientSession | None = None
+):
     file_path = _get_file_path_for_attachment(attachment)
     try:
-        await _download_file(attachment.url, file_path)
+        await _download_file(attachment.url, file_path, session)
     except Exception as e:
         logger.warning("Error while downloading attachment '%s', trying proxy_url", e)
         # the error-management will be handled by the caller
         await _download_file(attachment.proxy_url, file_path)
 
 
-async def _download_file(url: str, file_path: Path):
+def _new_seesion():
+    return aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(None))
+
+
+async def _download_file(
+    url: str, file_path: Path, session: ClientSession | None = None
+):
     logger.debug("Downloading file %s", url)
     async with (
-        aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(None)) as session,
-        session.get(url) as response,
+        nullcontext(session) if session else _new_seesion() as active_session,
+        active_session.get(url) as response,
     ):
         response.raise_for_status()
         content = await response.read()
