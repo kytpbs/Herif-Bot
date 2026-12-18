@@ -97,12 +97,15 @@ class MusicQueue:
         queue_str = ""
         highlighted_index = highlighted_index or self.currently_at
         for index, music in enumerate(self.queue):
+            message_str = f"[{music.title}]({music.url})"
+
+            if not music.is_downloaded():
+                message_str = "~~" + message_str + "~~" + "(indirilemedi...)"
+
             if index == highlighted_index:
-                queue_str += f"**-->  [{music.title}]({music.url})**\n"
-            elif music.is_downloaded():
-                queue_str += f"[{music.title}]({music.url})\n"
-            else:
-                queue_str += f"~~{music.title}({music.url})~~(indirilemedi, tekrar denenciek)\n"
+                message_str = "**--> " + message_str + "**"
+
+            queue_str += message_str + "\n"
 
         return queue_str
 
