@@ -95,7 +95,7 @@ class MusicQueue:
         to not highlight anything give -1
         """
         queue_str = ""
-        highlighted_index = highlighted_index or self.currently_at
+        highlighted_index = highlighted_index if highlighted_index is not None else self.currently_at
         for index, music in enumerate(self.queue):
             message_str = f"[{music.title}]({music.url})"
 
