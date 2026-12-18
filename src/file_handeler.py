@@ -73,11 +73,12 @@ async def _download_file(
         active_session.get(url) as response,
     ):
         response.raise_for_status()
-        content = await response.read()
+        assert isinstance(response.content, aiohttp.StreamReader)
 
-    file_path.parent.mkdir(parents=True, exist_ok=True)
-    async with await anyio.open_file(file_path, "wb") as file:
-        _ = await file.write(content)
+        file_path.parent.mkdir(parents=True, exist_ok=True)
+        async with await anyio.open_file(file_path, "wb") as file:
+            async for chunk in response.content.iter_chunked(64 * 1024):
+                _ = await file.write(chunk)
 
 
 async def get_deleted_attachment(attachment: Attachment) -> File | None:
