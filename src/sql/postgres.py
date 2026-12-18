@@ -35,7 +35,7 @@ class PostgresDBClient(DatabaseClient):
         conn_str = (
             conn_str
             or os.getenv("SQL_CONNECTION_STRING")
-            or self._create_conn_str_from_env(cast(str, kwargs.get("dbname")))
+            or self._create_conn_str_from_env(cast(str | None, kwargs.get("dbname")))
         )
 
         self._pool: Final = psycopg_pool.AsyncConnectionPool(
