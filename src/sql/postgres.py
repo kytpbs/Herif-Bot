@@ -81,9 +81,8 @@ class PostgresDBClient(DatabaseClient):
     async def _cursor(
         self,
     ) -> AsyncGenerator[tuple[psycopg.AsyncConnection, psycopg.AsyncCursor], None]:
-        async with self.connection as conn:
-            async with conn.cursor() as cursor:
-                yield (conn, cursor)
+        async with self.connection as conn, conn.cursor() as cursor:
+            yield (conn, cursor)
 
     @property
     @override
