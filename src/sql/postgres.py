@@ -39,7 +39,14 @@ class PostgresDBClient(DatabaseClient):
         )
 
         self._pool: Final = psycopg_pool.AsyncConnectionPool(
-            conn_str, min_size=0, max_size=10, open=False, kwargs=kwargs
+            conn_str,
+            min_size=0,
+            max_size=10,
+            max_idle=240,
+            max_lifetime=1800,
+            check=psycopg_pool.AsyncConnectionPool.check_connection,
+            open=False,
+            kwargs=kwargs,
         )
 
         self._has_setup: bool = False
