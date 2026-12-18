@@ -23,8 +23,8 @@ class NoMoreMusic(StopIteration, Exception): ...
 class MusicQueue:
     def __init__(self) -> None:
         self.queue: list[Music] = []
-        self.currently_at = -1
-        self.is_looped = False
+        self.currently_at: int = -1
+        self.is_looped: bool = False
 
     async def add_music(self, music: Music):
         """Adds a music to the end of the list."""
