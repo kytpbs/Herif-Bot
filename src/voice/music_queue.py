@@ -125,3 +125,21 @@ class MusicQueue:
     def copy(self) -> "MusicQueue":
         """Returns a new distinct copy of the current queue."""
         return copy.deepcopy(self)
+
+    def __len__(self):
+        return len(self.queue)
+
+    def __getitem__(self, index: int) -> Music:
+        return self.queue[index]
+
+    def __setitem__(self, index: int, music: Music) -> None:
+        self.queue[index] = music
+
+    def __str__(self):
+        return self.get_queue_str()
+
+    def __repr__(self):
+        return str(self.queue)
+
+    def __contains__(self, music: Music) -> bool:
+        return music in self.queue
