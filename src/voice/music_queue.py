@@ -17,7 +17,7 @@ class AutoDownloadingMusic(Music):
         return download_manager.is_errored_out(self)
 
 
-class NoMoreMusic(Exception): ...
+class NoMoreMusic(StopIteration, Exception): ...
 
 
 class MusicQueue:
