@@ -81,14 +81,6 @@ async def chat(message_history: GPTMessages, gpt: GPTType = GPTType.CHAT) -> str
 
 
 async def message_chat(message: discord.Message) -> str:
-    """_summary_
-
-    Args:
-        message (discord.Message): _description_
-
-    Returns:
-        str: _description_
-    """
     server_name = ("server named: " + message.guild.name) if message.guild else "DM"
     # You will not like this, but it's the only way to get the bot name from the message, at least that I can think of
     # we will always be logged in when this function is called, so we can safely get the name

@@ -62,8 +62,7 @@ class Music:
     @_return_none_on_error_wrapper
     @alru_cache(maxsize=None) # do not use functools.cache or else reuses coroutine (crash)
     async def search_for_music(cls, search: str) -> "Music | None":
-        """
-        Searches youtube for the song
+        """Searches YouTube for the song.
 
         Returns:
             Music | None: Music if found, else None

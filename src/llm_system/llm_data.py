@@ -9,8 +9,8 @@ class User:
 
 @dataclass
 class Message:
-    """
-    A message object that contains the user, content, and server
+    """A message object that contains the user, content, and server.
+
     If the server_name is None, then the message is assumed to be a DM
     """
 

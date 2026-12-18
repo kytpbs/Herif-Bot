@@ -29,8 +29,8 @@ downloader = Instaloader(
 
 
 def _login() -> bool:
-    """
-    Loads the session from the json file. or logs in if it doesn't exist.
+    """Loads the session from the json file. or logs in if it doesn't exist.
+
     Safe to call multiple times.
 
     Returns:

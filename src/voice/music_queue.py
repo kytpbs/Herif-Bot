@@ -27,15 +27,11 @@ class MusicQueue:
         self.is_looped = False
 
     async def add_music(self, music: Music):
-        """
-        Adds a music to the end of the list
-        """
+        """Adds a music to the end of the list."""
         self.queue.append(music)
 
     async def play_next(self, music: Music):
-        """
-        Plays the music right after the current one, adding it into the loop if looped
-        """
+        """Plays the music right after the current one, adding it into the loop if looped."""
         self.queue.insert(self.currently_at + 1, music)
 
     def get_current_music(self) -> Music:
@@ -44,8 +40,8 @@ class MusicQueue:
         return self.queue[max(0, self.currently_at)]
 
     def back_to_previous_music(self) -> Music:
-        """
-        Moves back to the previous music
+        """Moves back to the previous music.
+
         Will silently ignore if it can't go back
 
         Returns:
@@ -93,9 +89,9 @@ class MusicQueue:
         self.currently_at = -1
 
     def get_queue_str(self, highlighted_index: int | None = None) -> str:
-        """Returns the queue as a new line separated string.
-        
-        if given an index, highlights that index with a --> and bolds it, otherwise highlights the current index
+        """Returns the queue as a newline separated string.
+
+        If given an index, highlights that index with a --> and bolds it, otherwise highlights the current index
         to not highlight anything give -1
         """
         queue_str = ""
@@ -123,8 +119,6 @@ class MusicQueue:
             .add_field(name="Liste", value=queue_str)
         )
 
-    def copy(self) -> 'MusicQueue':
-        """
-        Returns a new distinct copy of the current queue
-        """
+    def copy(self) -> "MusicQueue":
+        """Returns a new distinct copy of the current queue."""
         return copy.deepcopy(self)

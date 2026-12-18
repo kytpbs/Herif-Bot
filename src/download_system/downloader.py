@@ -32,9 +32,8 @@ class AbstractClassUsedError(DownloaderError):
     pass
 
 class VideoFile:
-    """
-    Video object that contains the title, and its file path.
-    """
+    """Video object that contains the title, and its file path."""
+
     def __init__(self, file_path: str, title: str | None = None) -> None:
         self._title = title
         self._file_path = file_path
@@ -72,7 +71,7 @@ class VideoFiles(list[VideoFile]):
         self._title = caption or ""
 
     def get_video_titles(self) -> str:
-        """only returns the titles of the videos that have a title"""
+        """Only returns the titles of the videos that have a title."""
         return " + ".join(video.caption for video in self._videos if video.caption)
 
     @property
@@ -81,27 +80,25 @@ class VideoFiles(list[VideoFile]):
         return full_title if full_title else None
 
 
-
 VIDEO_RETURN_TYPE = VideoFiles
 
 class VideoDownloader(ABC):
-    """
-    INTERPHASE FOR DOWNLOADING CONTENT FROM A WEBSITE
-    """
+    """INTERFACE FOR DOWNLOADING CONTENT FROM A WEBSITE."""
 
     @classmethod
     @abstractmethod
     async def download_video_from_link(cls, url: str, path: str | None = None) -> VIDEO_RETURN_TYPE:
-        """
-        Downloads Videos from a url
-        if path is None, the default path is downloads/{website_name}
+        """Downloads Videos from a url.
 
-        if the download fails, it will raise an Error
+        If path is None, the default path is `downloads/{website_name}`
+
+        If the download fails, it will raise an Error
 
         Raises:
             DownloadFailedError: if the download fails
             NoVideoFoundError: if no video is found
             AbstractClassUsedError: if the interface is directly called, should never happen
+
         All the errors are subclasses of ``DownloaderError``
         """
         logging.error(
@@ -113,10 +110,8 @@ class VideoDownloader(ABC):
 
     @classmethod
     async def _download_link(cls, url: str, download_to: str) -> str | None:
-        """
-        Downloads a file from the given URL and saves it to the specified path.
-        
-        
+        """Downloads a file from the given URL and saves it to the specified path.
+
         Warning:
             This function will not overwrite existing files. If the file already exists at the specified path, it will not be downloaded again.
 
@@ -152,13 +147,13 @@ class VideoDownloader(ABC):
         Adds _{index} to the filename to avoid overwriting files with the same name.
 
         Args:
-            links (list[str]): the list of URLs to download, will add _{index} starting at 1 to the filename for every file
-            path (str): the local file path where the downloaded files should be saved
-            video_id (str): the video ID to use in the filename, is the same thing as filename
+            links (list[str]): the list of URLs to download, will add _{index} starting at 1 to the filename for every file.
+            path (str): the local file path where the downloaded files should be saved.
+            video_id (str): the video ID to use in the filename, is the same thing as filename.
 
         Returns:
-            list[str]: the list of paths to the downloaded files
-            will not put the path in the list if the download failed
+            list[str]: the list of paths to the downloaded files.
+            will not put the path in the list if the download failed.
         """
         downloaded_paths: list[str] = []
         for index, link in enumerate(links, start=1):

@@ -14,21 +14,17 @@ _YOUTUBE_REGEX = re.compile(r"\b(?:https?:\/\/)?(?:www\.)?(?:youtube\.com\/|yout
 
 
 def get_url_from_text(text: str) -> str:
-    """
-    Returns the first url found in the text, if no url is found it returns the text itself
-    """
-
+    """Returns the first url found in the text, if no url is found it returns the text itself."""
     if (result := re.search(_URL_PARSE_REGEX, text)):
         return result.group(0)
     return text
 
 def get_downloader(url: str) -> Type[VideoDownloader] | None:
-    """
-    Returns the correct downloader for the given url if it can't find it
-    it tries to extract the url incase there is extra text in the url string
+    """Returns the correct downloader for the given url and returns None if it can't find it.
+
+    It tries to extract the url incase there is extra text in the url string
     if it still can't find a downloader, it returns None
     """
-
     url = get_url_from_text(url)
 
     if re.match(_TWITTER_REGEX, url):

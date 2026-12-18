@@ -23,8 +23,7 @@ Query: TypeAlias = LiteralString | sql.SQL | sql.Composed
 class DatabaseClient(ABC):
     @abstractmethod
     def __init__(self, conn_str: str | None = None) -> None:
-        """
-        Initializes the database client.
+        """Initializes the database client.
 
         Will lazy-load the connection pool on first use.
         If you want to eagerly load, call :meth:`setup()` after initialization.
@@ -36,16 +35,14 @@ class DatabaseClient(ABC):
 
     @abstractmethod
     async def setup(self) -> None:
-        """
-        Sets up the database client, opening the connection pool.
+        """Sets up the database client, opening the connection pool.
+
         Normally not needed, as the pool will lazy-load on first use.
         """
 
     @abstractmethod
     async def close(self) -> None:
-        """
-        Closes the connection to the database.
-        """
+        """Closes the connection to the database."""
 
     @property
     @abstractmethod
@@ -65,8 +62,8 @@ class DatabaseClient(ABC):
     async def post(
         self, query: Query | sql.SQL, params: Params[Any] | None = None
     ) -> int:
-        """
-        Executes a query and returns the number of rows affected by the query.
+        """Executes a query and returns the number of rows affected by the query.
+
         This should be used for INSERT, UPDATE, and DELETE queries.
 
         If you want to get the result of a query, use :meth:`get()`.
@@ -85,11 +82,11 @@ class DatabaseClient(ABC):
     async def get(
         self, query: Query, params: Params[Any] | None = None
     ) -> list[TupleRow] | None:
-        """
-        Executes a query and returns the first result.
-        has a limiter cache to prevent repeated queries,
+        """Executes a query and returns the first result.
+
+        Has a limiter cache to prevent repeated queries,
         if you need to bypass the cache do the query using :attr:`cursor` or update the query slightly each time (not recommended).
-        a new API will be made with more options later, don't know when though, so don't use this for time-sensitive data.
+        A new API will be made with more options later, don't know when though, so don't use this for time-sensitive data.
 
         Args:
             query (Query): The query to execute.
