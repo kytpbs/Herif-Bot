@@ -5,6 +5,7 @@ import os
 from typing import Any, Final
 
 import aiohttp
+import anyio
 import requests
 import yt_dlp
 import yt_dlp.utils
@@ -136,13 +137,13 @@ class VideoDownloader(ABC):
         os.makedirs(os.path.dirname(download_to), exist_ok=True)
 
         try:
-            async with aiohttp.ClientSession() as session:
-                async with session.get(url) as response:
-                    response.raise_for_status()
-                    data = await response.read()
-                    with open(download_to, "wb") as file:
-                        file.write(data)
-        except aiohttp.ClientError as e:
+            async with aiohttp.ClientSession() as session, session.get(url) as response:
+                response.raise_for_status()
+                assert isinstance(response.content, aiohttp.StreamReader)
+                async with await anyio.open_file(download_to, "wb") as file:
+                    async for chunk in response.content.iter_chunked(1024 * 64):
+                        _ = file.write(chunk)
+        except (aiohttp.ClientError, AssertionError) as e:
             logging.error("Error while downloading link %s: %s", url, str(e))
             return None
         return download_to
