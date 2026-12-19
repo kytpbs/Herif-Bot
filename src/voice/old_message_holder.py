@@ -1,3 +1,5 @@
+import contextlib
+
 import discord
 
 
@@ -9,7 +11,5 @@ def add_message_to_be_deleted(guild_id: int | None, message: discord.Message):
 async def clear_messages_to_be_deleted(guild_id: int | None):
     messages = _TO_BE_DELETED.pop(guild_id or 0, [])
     for message in messages:
-        try:
+        with contextlib.suppress(discord.NotFound):
             await message.delete(delay=0.5)
-        except discord.NotFound:
-            pass
