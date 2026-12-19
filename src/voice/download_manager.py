@@ -5,7 +5,9 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, ParamSpec, TypeVar
 
 import yt_dlp
-from src.voice.music_base import Music
+
+if TYPE_CHECKING:
+    from src.voice.music_base import Music
 
 DOWNLOAD_FOLDER = os.path.join("downloads", "youtube_mp3")
 
@@ -60,7 +62,7 @@ def _actually_download_video(link: str):
         ydl.extract_info(link, download=True)
 
 
-def start_downloading(music: Music):
+def start_downloading(music: "Music"):
     if os.path.exists(get_download_path(music)):
         _downloaded.append(music.id)
         return
@@ -73,13 +75,13 @@ def start_downloading(music: Music):
     ).start()
 
 
-def is_downloaded(music: Music):
+def is_downloaded(music: "Music"):
     return music.id in _downloaded
 
 
-def is_errored_out(music: Music):
+def is_errored_out(music: "Music"):
     return music.id in _errored_out
 
 
-def get_download_path(music: Music):
+def get_download_path(music: "Music"):
     return os.path.join(DOWNLOAD_FOLDER, f"{music.id}.mp3")
