@@ -1,5 +1,8 @@
+import functools
 import os
 import threading
+from collections.abc import Callable
+from typing import TYPE_CHECKING, ParamSpec, TypeVar
 
 import yt_dlp
 from src.voice.music_base import Music
@@ -35,8 +38,13 @@ ydl_opts = {
     "outtmpl": "downloads/youtube_mp3/%(id)s.mp3",
 }
 
-def _retry(func, retries=3):
-    def wrapper(*args, **kwargs):
+T = TypeVar("T")
+P = ParamSpec("P")
+
+
+def _retry(func: Callable[P, T], retries: int = 3):
+    @functools.wraps(func)
+    def wrapper(*args: P.args, **kwargs: P.kwargs):
         try:
             return func(*args, **kwargs)
         except Exception:

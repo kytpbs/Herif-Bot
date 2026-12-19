@@ -1,8 +1,11 @@
 import asyncio
 import functools
 import logging
-from async_lru import alru_cache
+from collections.abc import Awaitable, Callable
+from typing import Any, Final, ParamSpec, TypeVar
+
 import yt_dlp
+from async_lru import alru_cache
 
 ydl_opts = {
     "format": "bestaudio",
@@ -14,12 +17,20 @@ ydl_opts = {
     "outtmpl": "downloads/youtube_mp3/%(id)s.mp3",
 }
 
+
 class MusicNotFoundError(Exception):
     pass
 
-def _return_none_on_error_wrapper(func):
+
+T = TypeVar("T")
+P = ParamSpec("P")
+
+
+def _return_none_on_error_wrapper(
+    func: Callable[P, Awaitable[T]],
+) -> Callable[P, Awaitable[T | None]]:
     @functools.wraps(func)
-    async def wrapped(*args, **kwargs):
+    async def wrapped(*args: P.args, **kwargs: P.kwargs):
         try:
             return await func(*args, **kwargs)
         except MusicNotFoundError as e:
