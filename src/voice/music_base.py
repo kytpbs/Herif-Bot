@@ -71,14 +71,13 @@ class Music:
 
     @classmethod
     @_return_none_on_error_wrapper
-    @alru_cache(maxsize=None) # do not use functools.cache or else reuses coroutine (crash)
+    @alru_cache(maxsize=None)
     async def search_for_music(cls, search: str) -> "Music | None":
         """Searches YouTube for the song.
 
         Returns:
             Music | None: Music if found, else None
         """
-
         try:
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 ydt = await asyncio.to_thread(
