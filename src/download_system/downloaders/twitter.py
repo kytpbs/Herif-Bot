@@ -1,18 +1,21 @@
 import logging
 import os
 import re
+
 import aiohttp
 import bs4
 from dotenv import load_dotenv
 
 from src.download_system.downloader import (
+    VIDEO_RETURN_TYPE,
     AlternateVideoDownloader,
     DownloadFailedError,
     VideoDownloader,
     VideoFile,
-    VIDEO_RETURN_TYPE,
     VideoFiles,
 )
+
+_LOGGER = logging.getLogger("downloaders.twitter")
 
 
 load_dotenv()
@@ -33,7 +36,7 @@ def _get_highest_quality_url_list(html: str, url: str) -> list[str]:
 
     for index, button in enumerate(download_buttons):
         if not isinstance(button, bs4.element.Tag):
-            logging.warning(
+            _LOGGER.warning(
                 "Download button at index %d is not a Tag element in URL: %s",
                 index,
                 url,
@@ -43,7 +46,7 @@ def _get_highest_quality_url_list(html: str, url: str) -> list[str]:
         highest_quality_url_button = button.find("a")
 
         if not isinstance(highest_quality_url_button, bs4.element.Tag):
-            logging.warning(
+            _LOGGER.warning(
                 "No highest quality url button found at index %d in URL: %s", index, url
             )
             continue
@@ -53,7 +56,7 @@ def _get_highest_quality_url_list(html: str, url: str) -> list[str]:
         )  # Highest quality video url button
 
         if not isinstance(highest_quality_url, str):
-            logging.error(
+            _LOGGER.error(
                 "No highest quality url found at index %d in URL: %s", index, url
             )
             continue
@@ -68,7 +71,7 @@ def _get_title(html: str, url: str) -> str:
     title = data.find("p", class_="m-2")
 
     if not isinstance(title, bs4.element.Tag):
-        logging.warning("No title found in URL: %s", url)
+        _LOGGER.warning("No title found in URL: %s", url)
         return "No title found"
 
     return title.text
@@ -115,7 +118,7 @@ class TwitterDownloader(VideoDownloader):
                 response.raise_for_status()
                 html = await response.text()
         except aiohttp.ClientError as e:
-            logging.warning(
+            _LOGGER.warning(
                 "Downloading from 3'rd party failed due to error: %s, trying with alternative downloader",
                 e,
                 exc_info=True,
@@ -125,7 +128,7 @@ class TwitterDownloader(VideoDownloader):
             )
 
         if tweet_id is None:
-            logging.error("No tweet id found in URL: %s", url)
+            _LOGGER.error("No tweet id found in URL: %s", url)
             raise DownloadFailedError(f"No tweet id found in URL: {url}")
 
         download_urls = _get_highest_quality_url_list(html, url)
@@ -135,7 +138,7 @@ class TwitterDownloader(VideoDownloader):
         attachment_list = [VideoFile(path) for path in downloaded_file_paths]
 
         if not attachment_list:
-            logging.error(
+            _LOGGER.error(
                 "No video was downloaded for this link, trying alternate downloader",
                 exc_info=True,
             )
