@@ -79,6 +79,6 @@ class BirthdayJson(BirthdayProvider):
     async def get_all_birthdays_on_date(self, date_: date) -> BirthdayGuilds:
         return {
             guild_id: matching_birthdays
-            for guild_id in self.guild_birthdays.keys()
+            for guild_id in self.guild_birthdays
             if (matching_birthdays := await self.get_birthdays_on_date(guild_id, date_))
         }

@@ -173,7 +173,8 @@ class VideoDownloader(ABC):
 
         return downloaded_paths
 
-class AlternateVideoDownloader(VideoDownloader):
+
+class AlternateVideoDownloader(VideoDownloader, ABC):
     @classmethod
     async def _get_list_from_ydt(cls, url: str, ydl_opts: dict[str, Any], path: str, title_key: str = "title", cookies: dict[str, Any] | None = None) -> VIDEO_RETURN_TYPE:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:
