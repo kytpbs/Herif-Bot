@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from enum import Enum, auto
-from typing import Callable, Coroutine
+from collections.abc import Callable, Coroutine
 
 import discord
 from discord.utils import MISSING
@@ -74,8 +74,7 @@ VoiceStateTuple = tuple[VoiceStateType, discord.VoiceClient]
 def get_voice(
     user: discord.Member,
 ) -> VoiceStateTuple:
-    """
-    Determine the voice state and client based on bot and user voice states.
+    """Determine the voice state and client based on bot and user voice states.
 
     Returns a tuple of (VoiceStateType, VoiceClient | None) where:
 

@@ -17,25 +17,21 @@ class AutoDownloadingMusic(Music):
         return download_manager.is_errored_out(self)
 
 
-class NoMoreMusic(Exception): ...
+class NoMoreMusic(StopIteration, Exception): ...
 
 
 class MusicQueue:
     def __init__(self) -> None:
         self.queue: list[Music] = []
-        self.currently_at = -1
-        self.is_looped = False
+        self.currently_at: int = -1
+        self.is_looped: bool = False
 
     async def add_music(self, music: Music):
-        """
-        Adds a music to the end of the list
-        """
+        """Adds a music to the end of the list."""
         self.queue.append(music)
 
     async def play_next(self, music: Music):
-        """
-        Plays the music right after the current one, adding it into the loop if looped
-        """
+        """Plays the music right after the current one, adding it into the loop if looped."""
         self.queue.insert(self.currently_at + 1, music)
 
     def get_current_music(self) -> Music:
@@ -44,8 +40,8 @@ class MusicQueue:
         return self.queue[max(0, self.currently_at)]
 
     def back_to_previous_music(self) -> Music:
-        """
-        Moves back to the previous music
+        """Moves back to the previous music.
+
         Will silently ignore if it can't go back
 
         Returns:
@@ -93,19 +89,23 @@ class MusicQueue:
         self.currently_at = -1
 
     def get_queue_str(self, highlighted_index: int | None = None) -> str:
-        """Returns the queue as a new line separated string.
-        
-        give -1 to highlight nothing
+        """Returns the queue as a newline separated string.
+
+        If given an index, highlights that index with a --> and bolds it, otherwise highlights the current index
+        to not highlight anything give -1
         """
         queue_str = ""
-        highlighted_index = highlighted_index or self.currently_at
+        highlighted_index = highlighted_index if highlighted_index is not None else self.currently_at
         for index, music in enumerate(self.queue):
+            message_str = f"[{music.title}]({music.url})"
+
+            if not music.is_downloaded():
+                message_str = "~~" + message_str + "~~" + "(indirilemedi...)"
+
             if index == highlighted_index:
-                queue_str += f"**-->  [{music.title}]({music.url})**\n"
-            elif (music.is_downloaded()):
-                queue_str += f"[{music.title}]({music.url})\n"
-            else:
-                queue_str += f"~~{music.title}({music.url})~~(indirilemedi, tekrar denenciek)\n"
+                message_str = "**--> " + message_str + "**"
+
+            queue_str += message_str + "\n"
 
         return queue_str
 
@@ -122,8 +122,24 @@ class MusicQueue:
             .add_field(name="Liste", value=queue_str)
         )
 
-    def copy(self) -> 'MusicQueue':
-        """
-        Returns a new distinct copy of the current queue
-        """
+    def copy(self) -> "MusicQueue":
+        """Returns a new distinct copy of the current queue."""
         return copy.deepcopy(self)
+
+    def __len__(self):
+        return len(self.queue)
+
+    def __getitem__(self, index: int) -> Music:
+        return self.queue[index]
+
+    def __setitem__(self, index: int, music: Music) -> None:
+        self.queue[index] = music
+
+    def __str__(self):
+        return self.get_queue_str()
+
+    def __repr__(self):
+        return str(self.queue)
+
+    def __contains__(self, music: Music) -> bool:
+        return music in self.queue

@@ -17,6 +17,7 @@ class CommandGroup(ABC):
     @classmethod
     def register_commands(cls, tree: discord.app_commands.CommandTree) -> None:
         """Register commands to the given command tree. Uses the default implementation.
+
         If you have subcommands or similar, you should override this method.
 
         Args:
@@ -32,6 +33,7 @@ class CommandGroup(ABC):
         cls,
     ) -> CommandList:
         """Get the list of commands that may be wished to be registered in this command group.
+
         Returns:
             CommandList: The list of commands.
         """

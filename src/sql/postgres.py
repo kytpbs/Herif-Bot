@@ -20,8 +20,7 @@ _LOGGER = logging.getLogger("SQL")
 
 class PostgresDBClient(DatabaseClient):
     def __init__(self, conn_str: str | None = None, **kwargs: Any) -> None:
-        """
-        Initializes the database client.
+        """Initializes the database client.
 
         Will lazy-load the connection pool on first use.
         If you want to eagerly load, call :meth:`setup()` after initialization.
@@ -35,7 +34,7 @@ class PostgresDBClient(DatabaseClient):
         conn_str = (
             conn_str
             or os.getenv("SQL_CONNECTION_STRING")
-            or self._create_conn_str_from_env(cast(str, kwargs.get("dbname")))
+            or self._create_conn_str_from_env(cast(str | None, kwargs.get("dbname")))
         )
 
         self._pool: Final = psycopg_pool.AsyncConnectionPool(
@@ -53,8 +52,8 @@ class PostgresDBClient(DatabaseClient):
 
     @override
     async def setup(self, wait: bool = False, timeout: float = 30) -> None:
-        """
-        Sets up the database client, opening the connection pool.
+        """Sets up the database client, opening the connection pool.
+
         Normally not needed, as the pool will lazy-load on first use.
         """
         await self._pool.open(wait=wait, timeout=timeout)
@@ -62,9 +61,7 @@ class PostgresDBClient(DatabaseClient):
 
     @override
     async def close(self):
-        """
-        Closes the connection to the database.
-        """
+        """Closes the connection to the database."""
         await self._pool.close()
 
     @property
@@ -84,9 +81,8 @@ class PostgresDBClient(DatabaseClient):
     async def _cursor(
         self,
     ) -> AsyncGenerator[tuple[psycopg.AsyncConnection, psycopg.AsyncCursor], None]:
-        async with self.connection as conn:
-            async with conn.cursor() as cursor:
-                yield (conn, cursor)
+        async with self.connection as conn, conn.cursor() as cursor:
+            yield (conn, cursor)
 
     @property
     @override
@@ -116,7 +112,8 @@ class PostgresDBClient(DatabaseClient):
     async def post(
         self, query: Query | sql.SQL, params: Params[Any] | None = None
     ) -> int:
-        """ Executes a query and returns the number of rows affected by the query.
+        """Executes a query and returns the number of rows affected by the query.
+
         This should be used for INSERT, UPDATE, and DELETE queries.
 
         If you want to get the result of a query, use :meth:`get()`.
@@ -138,6 +135,18 @@ class PostgresDBClient(DatabaseClient):
     async def get(
         self, query: Query, params: Params[Any] | None = None
     ) -> list[TupleRow] | None:
+        """Executes a query and returns all results. Returns None if something goes wrong.
+
+        Update and create a FrozenDict type to fix this.
+
+        Args:
+            query (Query): The query to execute.
+            params (Sequence | None): The parameters to pass to the query.
+                Defaults to None.
+
+        Returns:
+            list[TupleRow] | None: The result of the query.
+        """
         match params:
             case Mapping():
                 new_params = cast(frozendict[str, Any], frozendict(params))
@@ -166,10 +175,10 @@ class PostgresDBClient(DatabaseClient):
     async def _get(
         self, query: Query, params: Params[Any] | None = None
     ) -> list[TupleRow] | None:
-        """
-        Executes a query and returns all results. Returns None if something goes wrong.
+        """Executes a query and returns all results. Returns None if something goes wrong.
 
         Update and create a FrozenDict type to fix this.
+
         Args:
             query (Query): The query to execute.
             params (Sequence | None): The parameters to pass to the query.
@@ -178,7 +187,6 @@ class PostgresDBClient(DatabaseClient):
         Returns:
             list[TupleRow] | None: The result of the query.
         """
-
         async with self.cursor as (_, cursor):
             try:
                 _ = await cursor.execute(query, params)
@@ -197,15 +205,13 @@ class PostgresDBClient(DatabaseClient):
                 raise SQLFailedMiserably("Query failed") from e
 
     def clear_cache(self) -> None:
-        """
-        Clears the query cache.
-        """
+        """Clears the query cache."""
         self._get_cached.cache_clear()
 
 
 async def _main():
     # Only for testing purposes, so shut up pylint
-    from dotenv import load_dotenv  # pylint: disable=import-outside-toplevel
+    from dotenv import load_dotenv  # pylint: disable=import-outside-toplevel  # noqa: PLC0415
 
     _ = load_dotenv()
     client = PostgresDBClient()

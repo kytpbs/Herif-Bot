@@ -2,18 +2,21 @@ import asyncio
 import logging
 from abc import ABC, abstractmethod
 import os
-from typing import Any, Optional
+from typing import Any, Final
 
 import aiohttp
+import anyio
 import requests
 import yt_dlp
 import yt_dlp.utils
 
 _NONE_STRING = "Doesn't exist"
 
+
 class DownloaderError(Exception):
     """Base exception for any errors created in downloading."""
-    msg = None
+
+    msg: str | None = None
 
     def __init__(self, msg: str | None = None):
         if msg is not None:
@@ -22,22 +25,25 @@ class DownloaderError(Exception):
             self.msg = type(self).__name__
         super().__init__(self.msg)
 
+
 class DownloadFailedError(DownloaderError):
     pass
+
 
 class NoVideoFoundError(DownloaderError):
     pass
 
+
 class AbstractClassUsedError(DownloaderError):
     pass
 
+
 class VideoFile:
-    """
-    Video object that contains the title, and its file path.
-    """
+    """Video object that contains the title, and its file path."""
+
     def __init__(self, file_path: str, title: str | None = None) -> None:
-        self._title = title
-        self._file_path = file_path
+        self._title: Final = title
+        self._file_path: Final = file_path
 
     def __str__(self) -> str:
         return f"Title: {self._title}, File Path: {self._file_path}"
@@ -63,16 +69,16 @@ class VideoFile:
 
 
 class VideoFiles(list[VideoFile]):
-    def __init__(self, videos: list[VideoFile], caption: Optional[str] = None) -> None:
+    def __init__(self, videos: list[VideoFile], caption: str | None = None) -> None:
         if not videos:
             raise NoVideoFoundError("VideoFiles must have at least one video")
         super().__init__(videos)
         assert videos, "VideoFiles must have at least one video"
-        self._videos = videos
-        self._title = caption or ""
+        self._videos: Final = videos
+        self._title: Final = caption or ""
 
     def get_video_titles(self) -> str:
-        """only returns the titles of the videos that have a title"""
+        """Only returns the titles of the videos that have a title."""
         return " + ".join(video.caption for video in self._videos if video.caption)
 
     @property
@@ -81,27 +87,26 @@ class VideoFiles(list[VideoFile]):
         return full_title if full_title else None
 
 
-
 VIDEO_RETURN_TYPE = VideoFiles
 
+
 class VideoDownloader(ABC):
-    """
-    INTERPHASE FOR DOWNLOADING CONTENT FROM A WEBSITE
-    """
+    """INTERFACE FOR DOWNLOADING CONTENT FROM A WEBSITE."""
 
     @classmethod
     @abstractmethod
     async def download_video_from_link(cls, url: str, path: str | None = None) -> VIDEO_RETURN_TYPE:
-        """
-        Downloads Videos from a url
-        if path is None, the default path is downloads/{website_name}
+        """Downloads Videos from a url.
 
-        if the download fails, it will raise an Error
+        If path is None, the default path is `downloads/{website_name}`
+
+        If the download fails, it will raise an Error
 
         Raises:
             DownloadFailedError: if the download fails
             NoVideoFoundError: if no video is found
             AbstractClassUsedError: if the interface is directly called, should never happen
+
         All the errors are subclasses of ``DownloaderError``
         """
         logging.error(
@@ -113,10 +118,8 @@ class VideoDownloader(ABC):
 
     @classmethod
     async def _download_link(cls, url: str, download_to: str) -> str | None:
-        """
-        Downloads a file from the given URL and saves it to the specified path.
-        
-        
+        """Downloads a file from the given URL and saves it to the specified path.
+
         Warning:
             This function will not overwrite existing files. If the file already exists at the specified path, it will not be downloaded again.
 
@@ -134,13 +137,13 @@ class VideoDownloader(ABC):
         os.makedirs(os.path.dirname(download_to), exist_ok=True)
 
         try:
-            async with aiohttp.ClientSession() as session:
-                async with session.get(url) as response:
-                    response.raise_for_status()
-                    data = await response.read()
-                    with open(download_to, "wb") as file:
-                        file.write(data)
-        except aiohttp.ClientError as e:
+            async with aiohttp.ClientSession() as session, session.get(url) as response:
+                response.raise_for_status()
+                assert isinstance(response.content, aiohttp.StreamReader)
+                async with await anyio.open_file(download_to, "wb") as file:
+                    async for chunk in response.content.iter_chunked(1024 * 64):
+                        _ = file.write(chunk)
+        except (aiohttp.ClientError, AssertionError) as e:
             logging.error("Error while downloading link %s: %s", url, str(e))
             return None
         return download_to
@@ -152,13 +155,13 @@ class VideoDownloader(ABC):
         Adds _{index} to the filename to avoid overwriting files with the same name.
 
         Args:
-            links (list[str]): the list of URLs to download, will add _{index} starting at 1 to the filename for every file
-            path (str): the local file path where the downloaded files should be saved
-            video_id (str): the video ID to use in the filename, is the same thing as filename
+            links (list[str]): the list of URLs to download, will add _{index} starting at 1 to the filename for every file.
+            path (str): the local file path where the downloaded files should be saved.
+            video_id (str): the video ID to use in the filename, is the same thing as filename.
 
         Returns:
-            list[str]: the list of paths to the downloaded files
-            will not put the path in the list if the download failed
+            list[str]: the list of paths to the downloaded files.
+            will not put the path in the list if the download failed.
         """
         downloaded_paths: list[str] = []
         for index, link in enumerate(links, start=1):
@@ -170,7 +173,8 @@ class VideoDownloader(ABC):
 
         return downloaded_paths
 
-class AlternateVideoDownloader(VideoDownloader):
+
+class AlternateVideoDownloader(VideoDownloader, ABC):
     @classmethod
     async def _get_list_from_ydt(cls, url: str, ydl_opts: dict[str, Any], path: str, title_key: str = "title", cookies: dict[str, Any] | None = None) -> VIDEO_RETURN_TYPE:
         with yt_dlp.YoutubeDL(ydl_opts) as ydl:

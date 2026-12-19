@@ -1,8 +1,11 @@
 import asyncio
 import functools
 import logging
-from async_lru import alru_cache
+from collections.abc import Awaitable, Callable
+from typing import Any, Final, ParamSpec, TypeVar
+
 import yt_dlp
+from async_lru import alru_cache
 
 ydl_opts = {
     "format": "bestaudio",
@@ -14,12 +17,20 @@ ydl_opts = {
     "outtmpl": "downloads/youtube_mp3/%(id)s.mp3",
 }
 
+
 class MusicNotFoundError(Exception):
     pass
 
-def _return_none_on_error_wrapper(func):
+
+T = TypeVar("T")
+P = ParamSpec("P")
+
+
+def _return_none_on_error_wrapper(
+    func: Callable[P, Awaitable[T]],
+) -> Callable[P, Awaitable[T | None]]:
     @functools.wraps(func)
-    async def wrapped(*args, **kwargs):
+    async def wrapped(*args: P.args, **kwargs: P.kwargs):
         try:
             return await func(*args, **kwargs)
         except MusicNotFoundError as e:
@@ -31,15 +42,17 @@ def _return_none_on_error_wrapper(func):
 
 class Music:
     def __init__(self, music_id: str, title: str, thumbnail_url: str) -> None:
-        from src.voice.download_manager import start_downloading # pylint: disable=import-outside-toplevel # circular import
-        self.id = music_id
-        self.title = title
-        self.thumbnail_url = thumbnail_url
+        from src.voice.download_manager import start_downloading  # pylint: disable=import-outside-toplevel # circular import  # noqa: PLC0415
+
+        self.id: Final = music_id
+        self.title: Final = title
+        self.thumbnail_url: Final = thumbnail_url
 
         start_downloading(self)
 
     def is_downloaded(self):
-        from src.voice.download_manager import is_downloaded # pylint: disable=import-outside-toplevel # circular import
+        from src.voice.download_manager import is_downloaded  # pylint: disable=import-outside-toplevel # circular import  # noqa: PLC0415
+
         return is_downloaded(self)
 
     def __hash__(self) -> int:
@@ -60,15 +73,13 @@ class Music:
 
     @classmethod
     @_return_none_on_error_wrapper
-    @alru_cache(maxsize=None) # do not use functools.cache or else reuses coroutine (crash)
+    @alru_cache(maxsize=None)
     async def search_for_music(cls, search: str) -> "Music | None":
-        """
-        Searches youtube for the song
+        """Searches YouTube for the song.
 
         Returns:
             Music | None: Music if found, else None
         """
-
         try:
             with yt_dlp.YoutubeDL(ydl_opts) as ydl:
                 ydt = await asyncio.to_thread(
