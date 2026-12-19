@@ -1,9 +1,9 @@
 class LLMError(Exception):
     """Base exception for any errors created in downloading."""
 
-    msg = None
+    msg: str | None = None
 
-    def __init__(self, msg=None):
+    def __init__(self, msg: str | None = None):
         if msg is not None:
             self.msg = msg
         elif self.msg is None:

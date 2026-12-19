@@ -2,7 +2,7 @@ import asyncio
 import logging
 from abc import ABC, abstractmethod
 import os
-from typing import Any
+from typing import Any, Final
 
 import aiohttp
 import requests
@@ -11,9 +11,11 @@ import yt_dlp.utils
 
 _NONE_STRING = "Doesn't exist"
 
+
 class DownloaderError(Exception):
     """Base exception for any errors created in downloading."""
-    msg = None
+
+    msg: str | None = None
 
     def __init__(self, msg: str | None = None):
         if msg is not None:
@@ -22,21 +24,25 @@ class DownloaderError(Exception):
             self.msg = type(self).__name__
         super().__init__(self.msg)
 
+
 class DownloadFailedError(DownloaderError):
     pass
+
 
 class NoVideoFoundError(DownloaderError):
     pass
 
+
 class AbstractClassUsedError(DownloaderError):
     pass
+
 
 class VideoFile:
     """Video object that contains the title, and its file path."""
 
     def __init__(self, file_path: str, title: str | None = None) -> None:
-        self._title = title
-        self._file_path = file_path
+        self._title: Final = title
+        self._file_path: Final = file_path
 
     def __str__(self) -> str:
         return f"Title: {self._title}, File Path: {self._file_path}"
@@ -67,8 +73,8 @@ class VideoFiles(list[VideoFile]):
             raise NoVideoFoundError("VideoFiles must have at least one video")
         super().__init__(videos)
         assert videos, "VideoFiles must have at least one video"
-        self._videos = videos
-        self._title = caption or ""
+        self._videos: Final = videos
+        self._title: Final = caption or ""
 
     def get_video_titles(self) -> str:
         """Only returns the titles of the videos that have a title."""
@@ -81,6 +87,7 @@ class VideoFiles(list[VideoFile]):
 
 
 VIDEO_RETURN_TYPE = VideoFiles
+
 
 class VideoDownloader(ABC):
     """INTERFACE FOR DOWNLOADING CONTENT FROM A WEBSITE."""

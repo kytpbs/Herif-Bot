@@ -42,15 +42,17 @@ def _return_none_on_error_wrapper(
 
 class Music:
     def __init__(self, music_id: str, title: str, thumbnail_url: str) -> None:
-        from src.voice.download_manager import start_downloading # pylint: disable=import-outside-toplevel # circular import
-        self.id = music_id
-        self.title = title
-        self.thumbnail_url = thumbnail_url
+        from src.voice.download_manager import start_downloading  # pylint: disable=import-outside-toplevel # circular import  # noqa: PLC0415
+
+        self.id: Final = music_id
+        self.title: Final = title
+        self.thumbnail_url: Final = thumbnail_url
 
         start_downloading(self)
 
     def is_downloaded(self):
-        from src.voice.download_manager import is_downloaded # pylint: disable=import-outside-toplevel # circular import
+        from src.voice.download_manager import is_downloaded  # pylint: disable=import-outside-toplevel # circular import  # noqa: PLC0415
+
         return is_downloaded(self)
 
     def __hash__(self) -> int:
