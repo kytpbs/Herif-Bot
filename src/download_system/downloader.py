@@ -142,7 +142,7 @@ class VideoDownloader(ABC):
                 assert isinstance(response.content, aiohttp.StreamReader)
                 async with await anyio.open_file(download_to, "wb") as file:
                     async for chunk in response.content.iter_chunked(1024 * 64):
-                        _ = file.write(chunk)
+                        _ = await file.write(chunk)
         except (aiohttp.ClientError, AssertionError) as e:
             logging.error("Error while downloading link %s: %s", url, str(e))
             return None
