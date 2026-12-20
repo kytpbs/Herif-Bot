@@ -1,6 +1,7 @@
 import logging
 import os
 import re
+from urllib.parse import urlparse
 
 import aiohttp
 import bs4
@@ -19,12 +20,33 @@ _LOGGER = logging.getLogger("downloaders.reddit")
 
 
 load_dotenv()
-_REDDIT_POST_ID_REGEX = r"(?:/comments/|/s/|redd\.it/)([A-Za-z0-9]+)"
+_CANONICAL_PATH_REGEX = re.compile(
+    r"^/(?:(?:r|u|user)/[^/]+/)?comments/([A-Za-z0-9]+)(?:/|$)"
+)
+_SHARE_PATH_REGEX = re.compile(r"^/(?:r|u|user)/[^/]+/s/([A-Za-z0-9]+)/?$")
+_SHORT_PATH_REGEX = re.compile(r"^/([A-Za-z0-9]+)/?$")
 API_URL_START = "https://rapidsave.com/info?url="
 
 def _get_post_id(url: str) -> str | None:
-    match = re.search(_REDDIT_POST_ID_REGEX, url)
-    return match.group(1) if match else None
+    """Returns a cache ID for the post: the post ID, or `s_<share id>` for share links."""
+    if "://" not in url:
+        url = "https://" + url
+    parsed = urlparse(url)
+    host = (parsed.hostname or "").lower()
+
+    if host == "redd.it":
+        match = _SHORT_PATH_REGEX.match(parsed.path)
+        return match.group(1) if match else None
+
+    if host != "reddit.com" and not host.endswith(".reddit.com"):
+        return None
+
+    if match := _CANONICAL_PATH_REGEX.match(parsed.path):
+        return match.group(1)
+    if match := _SHARE_PATH_REGEX.match(parsed.path):
+        # share IDs are a different namespace than post IDs, keep their cache files apart
+        return f"s_{match.group(1)}"
+    return None
 
 def _get_highest_quality_url_list(html: str, url: str) -> list[str]:
     highest_quality_url_list: list[str] = []

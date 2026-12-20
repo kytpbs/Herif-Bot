@@ -39,7 +39,25 @@ class TestRedditPostId:
         assert _get_post_id(POST_LINK) == "1yk9hqh"
 
     def test_share_link(self):
-        assert _get_post_id(SHARE_LINK) == "ao8K7gJ6jS"
+        assert _get_post_id(SHARE_LINK) == "s_ao8K7gJ6jS"
+
+    def test_short_link(self):
+        assert _get_post_id("https://redd.it/1yk9hqh") == "1yk9hqh"
+
+    def test_no_scheme(self):
+        assert _get_post_id("www.reddit.com/r/accelerate/comments/1yk9hqh/") == "1yk9hqh"
+
+    def test_subreddit_named_like_path_keyword(self):
+        assert _get_post_id("https://www.reddit.com/r/comments/comments/abc123/x/") == "abc123"
+        assert _get_post_id("https://www.reddit.com/r/s/comments/abc123/") == "abc123"
+        assert _get_post_id("https://www.reddit.com/r/comments/s/XyZ987") == "s_XyZ987"
+
+    def test_share_and_post_ids_do_not_collide(self):
+        assert _get_post_id("https://www.reddit.com/r/a/s/abc123") != _get_post_id(
+            "https://www.reddit.com/r/a/comments/abc123/"
+        )
 
     def test_no_id(self):
         assert _get_post_id("https://www.reddit.com/r/accelerate/") is None
+        assert _get_post_id("https://www.reddit.com/r/comments/") is None
+        assert _get_post_id("https://notreddit.com/r/a/comments/abc123/") is None
