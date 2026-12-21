@@ -36,7 +36,7 @@ STORY_WRITER_SYSTEM_PROMPT = """ \
 
 
 class GPTType(Enum):
-    CHAT = "gpt-4o-mini"
+    CHAT = "gpt-6-luna"
     STORY_WRITER = "gpt-4o"
 
 
